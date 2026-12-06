@@ -12,6 +12,16 @@ cada una:
 Al taggear `vX.Y.Z` la versión tiene que estar arriba de todo. La 0.4.0 es el inicio de este
 changelog: resume todo lo que hace la app hasta ahí.
 
+## [0.6.5] - 2026-12-06
+
+### Para todos
+
+- Si Windows bloquea la actualización automática (pasa con **Control inteligente de aplicaciones** activado, porque el instalador todavía no está firmado), la app ya no muestra un error técnico: explica qué pasó y ofrece un botón **Instalar desde la Microsoft Store**, que no se bloquea y se actualiza sola. Y no vuelve a intentar sola esa misma versión.
+
+### Técnico
+
+- `blockedByPolicy`: reconoce `syscall.Errno` 4551 (WDAC / Smart App Control) y 1260 (AppLocker / SRP), o el texto del error, al lanzar el instalador. Se recuerda la versión bloqueada (`appBlocked`): la revisión automática no la reintenta y `AppUpdate.blocked` + `storeUrl` hacen que el panel muestre el botón de la Store en lugar de «Actualizar a vX» (también el atajo B). Pruebas en `internal/app/selfupdate_test.go`.
+
 ## [0.6.4] - 2026-12-06
 
 ### Para todos

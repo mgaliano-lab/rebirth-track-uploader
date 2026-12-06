@@ -1,8 +1,11 @@
 package app
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
+	"strings"
+	"syscall"
 	"time"
 
 	"github.com/mgaliano-lab/rebirth-track-uploader/internal/state"
@@ -40,6 +43,8 @@ type AppUpdate struct {
 	Checking  bool       `json:"checking"`
 	CheckedAt *time.Time `json:"checkedAt,omitempty"`
 	Error     string     `json:"error,omitempty"`
+	// Windows no deja correr el instalador nuevo (sin firmar): se ofrece la Microsoft Store.
+	Blocked bool `json:"blocked,omitempty"`
 }
 
 // beginAppCheck marca una búsqueda en curso; false si ya hay una o se está actualizando.
@@ -109,6 +114,15 @@ func (a *App) checkApp(user, install bool) {
 		}
 		return
 	}
+	a.mu.Lock()
+	blocked := a.appBlocked == rel.Version
+	if blocked {
+		a.appCheckErr = blockedMsg
+	}
+	a.mu.Unlock()
+	if blocked && !(user && install) {
+		return // reintentar solo no sirve: Windows lo va a volver a bloquear
+	}
 	if user && !install {
 		a.log("info", "Hay una versión nueva de la app: v%s.", rel.Version)
 		return
@@ -140,6 +154,9 @@ func (a *App) checkApp(user, install bool) {
 		a.mu.Lock()
 		a.updating = false
 		a.appCheckErr = "no se pudo actualizar: " + err.Error()
+		if blockedByPolicy(err) {
+			a.appBlocked, a.appCheckErr = rel.Version, blockedMsg
+		}
 		a.mu.Unlock()
 		a.log("error", "No se pudo actualizar la app: %v", err)
 		return
@@ -173,6 +190,9 @@ func (a *App) appUpdateStatus(s state.State) AppUpdate {
 	if a.appLatest != nil {
 		u.Latest, u.PageURL = a.appLatest.Version, a.appLatest.PageURL
 		u.Available = update.Newer(a.appLatest.Version, a.Version)
+		if u.Available && a.appBlocked == u.Latest {
+			u.Blocked, u.StoreURL = true, StoreURL
+		}
 	}
 	return u
 }
@@ -185,4 +205,19 @@ func CleanupUpdate() {
 	if dir, err := state.Dir(); err == nil {
 		os.RemoveAll(filepath.Join(dir, "updates"))
 	}
+}
+
+const blockedMsg = "Windows bloqueó el instalador nuevo (Control inteligente de aplicaciones): todavía no está firmado. " +
+	"Instalá la app desde la Microsoft Store, que no la bloquea y se actualiza sola; después podés desinstalar esta versión."
+
+// blockedByPolicy: Windows no dejó correr el instalador por una directiva (Control inteligente de
+// aplicaciones / WDAC: 4551; AppLocker o directiva de restricción de software: 1260).
+func blockedByPolicy(err error) bool {
+	var errno syscall.Errno
+	if errors.As(err, &errno) && (errno == 4551 || errno == 1260) {
+		return true
+	}
+	msg := strings.ToLower(err.Error())
+	return strings.Contains(msg, "control de aplicaciones") || strings.Contains(msg, "application control") ||
+		strings.Contains(msg, "blocked by group policy") || strings.Contains(msg, "bloqueado por la directiva")
 }
