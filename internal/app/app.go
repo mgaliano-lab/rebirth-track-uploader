@@ -65,6 +65,7 @@ type App struct {
 	latest     *addon.Release
 	addonOp    AddonOp
 	plansSHA   string            // los últimos planes bajados (para avisar solo cuando cambian)
+	plansRun   sync.Mutex        // SyncPlans de a una (la llaman el latido y el aviso «plans» del sitio)
 	plansErr   map[string]string // último error al escribir Plans.lua, por versión de WoW
 	lastRun    time.Time
 	running    bool
@@ -293,8 +294,11 @@ func (a *App) watchLink(ctx context.Context) {
 		}()
 		start := time.Now()
 		err := api.New(a.BaseURL, token, a.Version).Events(conn, 90*time.Second, func(name string) {
-			if name == "revoked" {
+			switch name {
+			case "revoked":
 				a.unlinkedToken(token)
+			case "plans": // cambió un evento o una inscripción: bajar Plans.lua ya, no en el próximo latido
+				go a.SyncPlans()
 			}
 		})
 		cancel()
@@ -807,6 +811,8 @@ func (a *App) installAddon(rel addon.Release, pending []wow.Install) (string, er
 // SyncPlans baja los planes de la cuenta (Plans.lua) y los deja en la carpeta del addon de cada
 // versión de WoW, para verlos en el juego con /rt plan. Solo escribe si el archivo cambió.
 func (a *App) SyncPlans() {
+	a.plansRun.Lock()
+	defer a.plansRun.Unlock()
 	s := a.Store.Read()
 	if s.Token == "" || s.ConsentAt == nil {
 		return
