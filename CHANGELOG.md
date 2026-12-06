@@ -12,6 +12,16 @@ cada una:
 Al taggear `vX.Y.Z` la versión tiene que estar arriba de todo. La 0.4.0 es el inicio de este
 changelog: resume todo lo que hace la app hasta ahí.
 
+## [0.6.4] - 2026-12-06
+
+### Para todos
+
+- Los eventos de la guild y las inscripciones llegan al juego más rápido: apenas alguien se anota (por Discord, la web o el addon), la app vuelve a bajar la lista en el momento, en vez de esperar hasta 4 minutos. En el juego se ve al entrar o con /reload, y el addon se la pasa a los compañeros de la guild que no tienen la app.
+
+### Técnico
+
+- SSE `/api/uploader/events`: el evento nuevo `plans` (el sitio lo manda, agrupado cada 5 s, cuando cambia una raid o una inscripción) dispara `SyncPlans` al toque. `SyncPlans` corre de a uno (`plansRun`), porque ahora la llaman el latido y el aviso.
+
 ## [0.6.3] - 2026-11-01
 
 ### Para todos
