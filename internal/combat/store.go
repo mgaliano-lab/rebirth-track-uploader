@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -175,6 +176,14 @@ func clean(s string) string {
 	}, s)
 }
 
+func list(l []int64) string {
+	s := make([]string, len(l))
+	for i, x := range l {
+		s[i] = strconv.FormatInt(x, 10)
+	}
+	return strings.Join(s, ",")
+}
+
 func row(v ...any) string {
 	s := make([]string, len(v))
 	for i, x := range v {
@@ -188,7 +197,7 @@ func row(v ...any) string {
 //
 //	RebirthTrackCombat = { v = 1,
 //	  players = { "Nombre Apellido;rol;peleas;muertes de jefe;puntaje;salida;actividad;evitable;vivo", … },
-//	  fights = { { "hora;encuentro;jefe;instancia;tamaño;segundos;1 si murió;1 si hay daño evitable conocido",
+//	  fights = { { "hora;encuentro;jefe;instancia;tamaño;segundos;1 si murió;1 si hay daño evitable conocido;cada cuántos segundos;daño,…;sanación,…",
 //	    "Nombre Apellido;rol;daño;sanación;recibido;evitable;muertes;vivo s;activo s;cortes;disipó;puntaje;salida;actividad;evitable;vivo", … }, … } }
 func Lua(fights []*Fight) []byte {
 	var b strings.Builder
@@ -202,7 +211,7 @@ func Lua(fights []*Fight) []byte {
 		if i == maxInGame {
 			break
 		}
-		b.WriteString("    { " + row(f.ID/1000, f.Enc, f.Boss, f.Instance, f.Size, f.Ms/1000, bit(f.Kill), bit(f.Rules)) + ",\n")
+		b.WriteString("    { " + row(f.ID/1000, f.Enc, f.Boss, f.Instance, f.Size, f.Ms/1000, bit(f.Kill), bit(f.Rules), f.Step, list(f.Dps), list(f.Hps)) + ",\n")
 		for _, p := range f.Players {
 			b.WriteString("      " + row(p.Name, p.Role, p.Damage, p.Heal, p.Taken, p.Avoid, p.Deaths, p.AliveMs/1000, p.ActMs/1000,
 				p.Kicks, p.Dispels, p.Score, p.Out, p.Act, p.Avo, p.Sur) + ",\n")
