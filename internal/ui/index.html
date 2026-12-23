@@ -122,6 +122,15 @@
   .scans code { word-break:break-all; }
   .scans .files { list-style:none; margin:6px 0 0; padding:0; font-size:.82rem; }
   .scans .files li { display:flex; gap:8px; flex-wrap:wrap; }
+  /* Rendimiento */
+  .tbl { overflow-x:auto; }
+  .tbl table { width:100%; border-collapse:collapse; font-size:.86rem; font-variant-numeric:tabular-nums; }
+  .tbl th { text-align:right; color:var(--dim); font-weight:600; font-size:.76rem; padding:4px 8px; border-bottom:1px solid var(--border); white-space:nowrap; }
+  .tbl td { text-align:right; padding:5px 8px; border-bottom:1px solid rgba(255,255,255,.05); white-space:nowrap; }
+  .tbl th:first-child, .tbl td:first-child, .tbl .l { text-align:left; }
+  .score { font-weight:700; } .score.hi { color:var(--ok); } .score.mid { color:var(--warn); } .score.lo { color:var(--bad); }
+  .fight { background:rgba(0,0,0,.25); border-radius:5px; padding:6px 10px; margin-top:6px; }
+  .fight summary { cursor:pointer; }
   .st-subido, .st-sin { color:var(--ok); } .st-error, .st-rechazado, .st-grande { color:var(--bad); }
 </style>
 </head>
@@ -161,10 +170,11 @@
   </div>
   <nav class="tabs" id="tabs" hidden role="tablist">
     <button data-tab="home" role="tab">Inicio <span class="n">1</span></button>
-    <button data-tab="wow" role="tab">Configuraciones <span class="n">2</span></button>
-    <button data-tab="old" role="tab">Registros anteriores <span class="n">3</span></button>
-    <button data-tab="cfg" role="tab">Cuenta <span class="n">4</span></button>
-    <button data-tab="what" role="tab">Qué hace <span class="n">5</span></button>
+    <button data-tab="perf" role="tab">Rendimiento <span class="n">2</span></button>
+    <button data-tab="wow" role="tab">Configuraciones <span class="n">3</span></button>
+    <button data-tab="old" role="tab">Registros anteriores <span class="n">4</span></button>
+    <button data-tab="cfg" role="tab">Cuenta <span class="n">5</span></button>
+    <button data-tab="what" role="tab">Qué hace <span class="n">6</span></button>
   </nav>
 
   <div class="tab" data-pane="what">
@@ -177,6 +187,7 @@
           <li>Instala y actualiza el addon <b>Rebirth Track</b> en <code>Interface\AddOns</code> de las versiones de WoW que elijas. Al entrar a una banda o mazmorra, el addon prende el registro de combate del juego.</li>
           <li>Lee los registros de combate que <b>WoW mismo</b> escribe en <code>Logs\WoWCombatLog*.txt</code>.</li>
           <li>Lee los archivos de datos de addons que lista el sitio (abajo, en <b>Qué se releva</b>): solo <code>.lua</code> o <code>.txt</code> dentro de la carpeta de WoW.</li>
+          <li>Con esos mismos registros calcula <b>en tu PC</b> el rendimiento de cada jugador en los jefes de banda y se lo deja al addon para verlo en el juego. Los puntajes no se suben y se puede apagar (pestaña <b>Rendimiento</b>).</li>
           <li>Guarda su configuración en <code id="cfgdir">%APPDATA%\RebirthTrack</code>.</li>
         </ul>
       </div>
@@ -238,7 +249,7 @@
       <button class="ghost" id="appStoreCheck">Buscar actualización</button>
       <button id="appStoreOpen" hidden>Actualizar en la Microsoft Store</button>
     </div>
-    <p class="hint" style="text-align:left;margin:10px 0 0">Atajos: <kbd>U</kbd> subir ahora · <kbd>P</kbd> pausar · <kbd>A</kbd> addon · <kbd>B</kbd> buscar actualización · <kbd>W</kbd> sitio · <kbd>1</kbd>–<kbd>5</kbd> pestañas</p>
+    <p class="hint" style="text-align:left;margin:10px 0 0">Atajos: <kbd>U</kbd> subir ahora · <kbd>P</kbd> pausar · <kbd>A</kbd> addon · <kbd>B</kbd> buscar actualización · <kbd>W</kbd> sitio · <kbd>1</kbd>–<kbd>6</kbd> pestañas</p>
   </section>
 
   <section id="wow" hidden>
@@ -288,6 +299,32 @@
       <span class="err" id="everyErr" hidden></span>
     </div>
     <p class="dim small" style="margin:4px 0 0">Más seguido = ves la banda en la web casi en vivo. Más espaciado = menos subidas (lo pendiente se sube igual al cerrar la app).</p>
+  </section>
+  </div>
+
+  <div class="tab" data-pane="perf" hidden>
+  <section id="perfSec">
+    <h2>Rendimiento en las bandas</h2>
+    <p class="dim small">La app lee el registro de combate en esta PC y puntúa a cada jugador en cada jefe de banda, de 0 a 100, contra los de su mismo rol. En el juego se ve con <code>/reload</code> y <code>/rt jugadores</code>. <b>Estos puntajes no se suben.</b></p>
+    <div class="row small">
+      <label><input type="checkbox" id="perfOn" /> Calcular el rendimiento en esta PC</label>
+      <span class="grow dim" id="perfInfo" role="status"></span>
+      <select id="perfWow" aria-label="Versión de WoW" hidden></select>
+    </div>
+    <details class="small" style="margin-top:8px"><summary class="dim">Cómo se calcula</summary>
+      <ul>
+        <li><b>Salida</b>: daño (o sanación, si cura) por segundo vivo, contra los mejores de su rol en esa pelea. A los tanques no se les mide.</li>
+        <li><b>Actividad</b>: cuánto tiempo estuvo haciendo algo, contra los de su rol.</li>
+        <li><b>Evitable</b>: lo que se comió de más (aliento, grietas, cola). Hoy solo para Onyxia; en los demás jefes no cuenta.</li>
+        <li><b>Vivo</b>: qué parte de la pelea estuvo en pie.</li>
+        <li>DPS: 50 · 20 · 15 · 15. Sanador: 50 · 15 · 15 · 20. Tanque: actividad 35, evitable 30, vivo 35. Los intentos de menos de un minuto se guardan sin puntaje.</li>
+      </ul>
+    </details>
+    <div class="tbl" id="perfPlayers" style="margin-top:10px"></div>
+  </section>
+  <section id="perfFightsSec" hidden>
+    <h2>Encuentros</h2>
+    <div id="perfFights"></div>
   </section>
   </div>
 
@@ -352,6 +389,7 @@ function showTab(t) {
   try { localStorage.setItem('rt-tab', t) } catch {}
   for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('on', b.dataset.tab === t)
   for (const p of document.querySelectorAll('.tab')) p.hidden = p.dataset.pane !== t
+  if (t === 'perf') loadPerf()
   if (t === 'old' && !oldShown && last?.linked) loadOld()
 }
 $('tabs').onclick = (e) => { const t = e.target.closest('button')?.dataset.tab; if (t) showTab(t) }
@@ -579,12 +617,57 @@ async function refresh() {
     if (loadedVersion && s.version !== loadedVersion) { location.reload(); return }
     loadedVersion = s.version
     render(s)
+    if (tab === 'perf' && !wasStep) loadPerf()
     if (Object.keys(ops).length || s.addon?.busy || s.appUpdate?.checking) setTimeout(refresh, 400)
   } catch (e) {
     const updating = last?.appUpdate?.updating
     $('pill').textContent = updating ? 'Actualizando… se reconecta sola' : 'Sin conexión con la app (¿está cerrada?)'
     $('pill').className = updating ? 'pill warn' : 'pill bad'
   }
+}
+// ── Rendimiento (calculado en esta PC) ──
+const ROLE = { d: 'DPS', h: 'Sanador', t: 'Tanque' }
+const short = (n) => n >= 1e6 ? (n / 1e6).toFixed(2).replace('.', ',') + ' M' : n >= 1e4 ? Math.round(n / 1e3) + ' k' : n >= 1e3 ? (n / 1e3).toFixed(1).replace('.', ',') + ' k' : String(Math.round(n))
+const mmss = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`
+const score = (n) => n < 0 ? '<span class="dim">—</span>' : `<span class="score ${n >= 80 ? 'hi' : n >= 60 ? 'mid' : 'lo'}">${n}</span>`
+const part = (n) => n < 0 ? '<span class="dim">—</span>' : n
+let perfHtml = ''
+let perfWow = null
+let perfOpen = new Set()
+async function loadPerf() {
+  let d
+  try { d = await call('/api/combat') } catch { return }
+  $('perfOn').checked = d.on
+  const w = d.wows.find((x) => x.flavor === perfWow) || d.wows[0]
+  perfWow = w?.flavor || null
+  $('perfWow').hidden = d.wows.length < 2
+  const html = JSON.stringify([d.on, d.wows, perfWow])
+  $('perfInfo').textContent = !d.on ? 'Desactivado.' : !d.at ? 'Leyendo los registros…' : `${w ? w.fights.length : 0} encuentro(s) de las últimas 8 semanas · revisado ${fmt(d.at)}`
+  if (html === perfHtml) return
+  perfHtml = html
+  $('perfWow').innerHTML = d.wows.map((x) => `<option value="${esc(x.flavor)}" ${x === w ? 'selected' : ''}>${esc(x.label)}</option>`).join('')
+  $('perfFightsSec').hidden = !w
+  if (!w) {
+    $('perfPlayers').innerHTML = d.on ? '<p class="dim">Todavía no hay jefes de banda. Aparecen solos cuando termina el primero, con el registro de combate prendido (lo prende el addon al entrar).</p>' : ''
+    $('perfFights').innerHTML = ''
+    return
+  }
+  $('perfPlayers').innerHTML = `<table><thead><tr><th>Jugador</th><th class="l">Rol</th><th>Puntaje</th><th>Salida</th><th>Actividad</th><th>Evitable</th><th>Vivo</th><th>Encuentros</th></tr></thead><tbody>${
+    w.players.map((p) => `<tr><td>${esc(p.name)}</td><td class="l dim">${ROLE[p.role] || ''}</td><td>${score(p.score)}</td><td>${part(p.out)}</td><td>${part(p.act)}</td><td>${part(p.avo)}</td><td>${part(p.sur)}</td><td>${p.fights}</td></tr>`).join('')}</tbody></table>`
+  $('perfFights').innerHTML = w.fights.map((f) => {
+    const k = `${f.enc}-${f.id}`
+    return `<details class="fight" data-k="${k}" ${perfOpen.has(k) ? 'open' : ''}><summary><b>${esc(f.boss)}</b> · <span class="${f.kill ? 'ok' : 'err'}">${f.kill ? 'Derrotado' : 'Intento'}</span> <span class="dim small">· ${mmss(f.ms)} · ${esc(f.instance)} · ${day(f.id)} · ${f.players.length} jugadores</span></summary>
+      <div class="tbl"><table><thead><tr><th>Jugador</th><th class="l">Rol</th><th>Puntaje</th><th>DPS</th><th>HPS</th><th>Recibido</th><th>Evitable</th><th>Activo</th><th>Muertes</th><th>Cortes</th><th>Disipó</th></tr></thead><tbody>${
+        f.players.map((p) => `<tr><td>${esc(p.name)}</td><td class="l dim">${ROLE[p.role] || ''}</td><td>${score(p.score)}</td><td>${short(p.damage * 1000 / f.ms)}</td><td>${short(p.heal * 1000 / f.ms)}</td><td>${short(p.taken)}</td><td>${f.rules ? short(p.avoid) : '—'}</td><td>${p.alive ? Math.round(100 * p.active / p.alive) : 0}%</td><td>${p.deaths || ''}</td><td>${p.kicks || ''}</td><td>${p.dispels || ''}</td></tr>`).join('')}</tbody></table></div></details>`
+  }).join('')
+}
+$('perfFights').addEventListener('toggle', (e) => { const k = e.target.dataset?.k; if (k) e.target.open ? perfOpen.add(k) : perfOpen.delete(k) }, true)
+$('perfWow').onchange = () => { perfWow = $('perfWow').value; loadPerf() }
+$('perfOn').onchange = async () => {
+  const on = $('perfOn').checked
+  if (!on && !confirm('Se borra el rendimiento calculado en esta PC y el addon deja de mostrarlo. ¿Desactivar?')) { $('perfOn').checked = true; return }
+  try { render(await call('/api/settings', { combat: on })) } catch (e) { toast(e.message, 'bad') }
+  loadPerf()
 }
 const act = (fn) => async () => { try { render(await fn()) } catch (e) { alert(e.message) } }
 $('consent').onclick = act(() => call('/api/consent', {}))
@@ -677,7 +760,7 @@ document.addEventListener('keydown', (e) => {
   if (!$('viewer').hidden) { if (e.key === 'Escape') $('viewer').hidden = true; return }
   if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || !last?.consent) return
   const k = e.key.toLowerCase()
-  const tabs = { 1: 'home', 2: 'wow', 3: 'old', 4: 'cfg', 5: 'what' }
+  const tabs = { 1: 'home', 2: 'perf', 3: 'wow', 4: 'old', 5: 'cfg', 6: 'what' }
   if (tabs[k]) { showTab(tabs[k]); return }
   const btn = { u: 'tNow', p: 'tPause', a: 'tAddon', b: 'tUpd', w: 'tSite' }[k]
   if (btn && last?.linked && !$(btn).hidden) { e.preventDefault(); $(btn).click() }

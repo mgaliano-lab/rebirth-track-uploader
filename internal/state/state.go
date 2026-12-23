@@ -38,6 +38,7 @@ type State struct {
 	AddonAuto  bool                     `json:"addonAutoUpdate"`
 	AppAuto    bool                     `json:"appAutoUpdate"`
 	Every      int                      `json:"uploadEverySeconds,omitempty"` // 0 = lo que diga el sitio (3 min)
+	CombatOff  bool                     `json:"combatOff,omitempty"`          // no calcular el rendimiento en esta PC
 	Files      map[string]*FileProgress `json:"files"`
 	// Relevamientos: SHA-256 de lo último subido (o rechazado por el sitio) de cada archivo, por
 	// "versión|relevamiento|ruta". Un archivo se vuelve a subir solo si cambió.

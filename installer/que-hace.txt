@@ -11,6 +11,9 @@ EN TU PC
   mazmorra, prende el registro de combate del propio juego (/combatlog).
 • Lee los registros de combate que World of Warcraft escribe en
   World of Warcraft\<versión>\Logs\WoWCombatLog*.txt
+• Con esos mismos registros calcula en tu PC el rendimiento de cada jugador en los jefes
+  de banda y lo deja en Interface\AddOns\RebirthTrack\Combat.lua para verlo en el juego.
+  Los puntajes no se suben y se puede apagar en el panel (pestaña Rendimiento).
 • Lee los archivos de datos de addons que lista el sitio en su manifiesto de
   relevamientos (hoy: WTF\Account\<cuenta>\SavedVariables\RebirthTrack.lua). La
   lista está firmada, se ve en el panel de la app y solo puede pedir archivos .lua o

@@ -14,12 +14,22 @@ const PlansFile = "Plans.lua"
 
 // WritePlans deja Plans.lua en AddOns/RebirthTrack si el addon está instalado y el contenido
 // cambió. Devuelve si lo escribió.
-func WritePlans(addonsDir string, lua []byte) (bool, error) {
+func WritePlans(addonsDir string, lua []byte) (bool, error) { return write(addonsDir, PlansFile, lua) }
+
+// CombatFile: lo que la app sacó del registro de combate de esta PC (ver internal/combat).
+const CombatFile = "Combat.lua"
+
+// WriteCombat deja Combat.lua en AddOns/RebirthTrack con las mismas reglas que WritePlans.
+func WriteCombat(addonsDir string, lua []byte) (bool, error) {
+	return write(addonsDir, CombatFile, lua)
+}
+
+func write(addonsDir, name string, lua []byte) (bool, error) {
 	dir := filepath.Join(addonsDir, Folder)
 	if _, err := os.Stat(filepath.Join(dir, Folder+".toc")); err != nil {
 		return false, nil // sin el addon en esta versión de WoW
 	}
-	dst := filepath.Join(dir, PlansFile)
+	dst := filepath.Join(dir, name)
 	if old, err := os.ReadFile(dst); err == nil && bytes.Equal(old, lua) {
 		return false, nil
 	}

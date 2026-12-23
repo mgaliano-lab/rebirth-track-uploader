@@ -15,6 +15,7 @@ Corre en la bandeja del sistema. El panel se abre en el navegador, en
 |---|---|---|
 | Instala el addon en `Interface\AddOns` de las versiones elegidas. | Solo las líneas del log entre un `ZONE_CHANGE` a una banda o mazmorra (por dificultad o, si el juego manda 0, por id de mapa) y la salida (filtrado en la PC: [`internal/logs`](internal/logs/logs.go)). | Mundo abierto, JcJ. |
 | Lee `Logs\WoWCombatLog*.txt`. | Lotes gzip cada 3 min por HTTPS, a nombre de la cuenta vinculada. | Chat, credenciales de Battle.net, capturas, teclas, otros archivos. |
+| Calcula el rendimiento por jugador en los jefes de banda ([`internal/combat`](internal/combat/fight.go)) y lo deja en `AddOns\RebirthTrack\Combat.lua`. Se apaga en el panel. | — | Los puntajes: quedan en la PC. |
 | Lee los archivos que pide el **manifiesto de relevamientos** (hoy `WTF\Account\*\SavedVariables\RebirthTrack.lua`). | Cada archivo entero (gzip) cuando cambia. | Nada fuera de la carpeta de WoW ni que no sea `.lua`/`.txt`. |
 | Guarda su configuración en `%APPDATA%\RebirthTrack`. | | |
 
@@ -29,6 +30,19 @@ puede:
 - desvincular la PC.
 
 El texto que muestra el instalador está en [installer/que-hace.txt](installer/que-hace.txt).
+
+## Rendimiento (en la PC)
+
+Reemplaza al script de Python que usaban otros addons. Cada 20 s [`internal/app/combat.go`](internal/app/combat.go)
+lee lo nuevo de los registros (también en pausa: la pausa es de la subida) y, al terminar cada jefe de
+banda (10 jugadores o más), suma la pelea a `combat.json` y reescribe `Combat.lua`. El juego lo toma al
+entrar o con `/reload`. Vale lo mismo que para subir: nada antes de aceptar y vincular; de los registros
+anteriores, solo los que el usuario importó.
+
+El puntaje (0 a 100) compara con los del mismo rol en la misma pelea; los pesos están en `weights`
+([`fight.go`](internal/combat/fight.go)). El daño evitable necesita la lista de hechizos del jefe
+([`rules.go`](internal/combat/rules.go), hoy Onyxia): sin lista, esa parte no cuenta. Al cambiar un
+cálculo hay que subir `version` en [`store.go`](internal/combat/store.go) para que se relea todo.
 
 ## Relevamientos (manifiesto remoto)
 
@@ -69,6 +83,7 @@ REBIRTH_TRACK_NO_BROWSER=1 go run ./cmd/rebirthtrack --headless --site http://lo
 | `cmd/rebirthtrack` | `main`: bandeja (`fyne.io/systray`), instancia única y panel. |
 | `internal/app` | Ciclo de subida, vinculación, ajustes, inicio con Windows. |
 | `internal/logs` | Lectura incremental y filtro de bandas y mazmorras (con tests). |
+| `internal/combat` | Analiza el registro en la PC: daño, sanación, muertes, daño evitable y puntaje por jugador; historial de 8 semanas y `Combat.lua` para el addon (con tests). |
 | `internal/addon` | Descarga de `latest.json` del CDN, verificación SHA-256 e instalación. |
 | `internal/wow` | Detecta la carpeta de WoW (registro de Windows y rutas comunes) y sus versiones. |
 | `internal/api` | Cliente de `/api/uploader/*` del sitio. |
