@@ -12,6 +12,16 @@ cada una:
 Al taggear `vX.Y.Z` la versión tiene que estar arriba de todo. La 0.4.0 es el inicio de este
 changelog: resume todo lo que hace la app hasta ahí.
 
+## [0.7.1] - 2026-12-23
+
+### Para todos
+
+- Nuevo: el gráfico de daño y sanación por segundo de cada jefe, dentro del juego, en Encuentros. Sale en las peleas que se lean a partir de esta versión y necesita el addon 0.35.1.
+
+### Técnico
+
+- `Fight` suma `Step`, `Dps` y `Hps`: lo que hizo la banda en a lo sumo 60 tramos. Van al final del encabezado de cada pelea en `Combat.lua`, así que un addon anterior los ignora. Lo ya guardado no se vuelve a leer: puede que esos registros ya no estén.
+
 ## [0.7.0] - 2026-12-22
 
 ### Para todos
