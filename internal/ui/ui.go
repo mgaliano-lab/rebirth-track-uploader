@@ -150,6 +150,7 @@ func (s *Server) Serve() error {
 	}
 	a := s.App
 	api("GET /api/status", func(r *http.Request) (any, error) { return a.Status(), nil })
+	api("GET /api/combat", func(r *http.Request) (any, error) { return a.CombatStatus(), nil })
 	api("GET /api/uploads", func(r *http.Request) (any, error) { return a.Uploads() })
 	api("GET /api/uploads/data", func(r *http.Request) (any, error) {
 		id, err := strconv.Atoi(r.URL.Query().Get("id"))
@@ -224,6 +225,9 @@ func (s *Server) Serve() error {
 		}
 		if v, ok := b["appAutoUpdate"].(bool); ok {
 			a.SetAppAuto(v)
+		}
+		if v, ok := b["combat"].(bool); ok {
+			a.SetCombat(v)
 		}
 		if v, ok := b["autostart"].(bool); ok {
 			if err := app.SetAutostart(v); err != nil {

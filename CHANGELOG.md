@@ -12,6 +12,19 @@ cada una:
 Al taggear `vX.Y.Z` la versión tiene que estar arriba de todo. La 0.4.0 es el inicio de este
 changelog: resume todo lo que hace la app hasta ahí.
 
+## [0.7.0] - 2026-12-22
+
+### Para todos
+
+- Nuevo: rendimiento en las bandas. La app lee el registro de combate en tu PC y, al terminar cada jefe, puntúa a cada jugador de 0 a 100 contra los de su mismo rol: daño o sanación, tiempo activo, daño evitable (por ahora en Onyxia) y tiempo vivo.
+- Se ve en la pestaña nueva «Rendimiento» de la app y dentro del juego, en el addon, con /reload y /rt jugadores. No hace falta ningún otro programa.
+- Los puntajes no se suben: quedan en tu PC, se guardan 8 semanas y se pueden apagar cuando quieras.
+
+### Técnico
+
+- Paquete `internal/combat`: parser propio del registro (formato moderno y viejo, nombres con apellido de WoW Forever, mascotas, escudos), puntaje por rol e historial en `combat.json`. `internal/app/combat.go` lo corre cada 20 s, aparte del ciclo de subida, y `addon.WriteCombat` deja `Combat.lua` en la carpeta del addon (lo lee el addon 0.34.0 o superior).
+- Panel: pestaña «Rendimiento» (`GET /api/combat`) y ajuste `combat` en `POST /api/settings`. Los atajos de las pestañas pasan a ser 1–6.
+
 ## [0.6.5] - 2026-12-06
 
 ### Para todos

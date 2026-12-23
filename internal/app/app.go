@@ -15,6 +15,7 @@ import (
 
 	"github.com/mgaliano-lab/rebirth-track-uploader/internal/addon"
 	"github.com/mgaliano-lab/rebirth-track-uploader/internal/api"
+	"github.com/mgaliano-lab/rebirth-track-uploader/internal/combat"
 	"github.com/mgaliano-lab/rebirth-track-uploader/internal/logs"
 	"github.com/mgaliano-lab/rebirth-track-uploader/internal/state"
 	"github.com/mgaliano-lab/rebirth-track-uploader/internal/update"
@@ -83,6 +84,11 @@ type App struct {
 	imports      map[string]bool // archivos viejos elegidos para importar; se aplican al empezar el ciclo
 	scanCaches   map[string]scanCache
 	scans        scanState
+	// Rendimiento calculado en la PC (combat.go). combatRun cuida combat y combatErr.
+	combatRun sync.Mutex
+	combat    *combat.Data
+	combatErr map[string]string
+	combatAt  time.Time
 	// ExtraScanKeys: claves públicas adicionales para el manifiesto de relevamientos (pruebas
 	// contra un sitio local con su propia clave; las de producción están en scans.TrustedKeys).
 	ExtraScanKeys []string
@@ -166,6 +172,7 @@ func (a *App) Run(ctx context.Context) {
 	a.SyncPlans()
 	go a.CheckApp()
 	go a.watchLink(ctx)
+	go a.watchCombat(ctx.Done())
 	tick := time.NewTicker(10 * time.Second)
 	defer tick.Stop()
 	lastAddon := time.Now()
@@ -802,6 +809,7 @@ func (a *App) installAddon(rel addon.Release, pending []wow.Install) (string, er
 	}
 	if ok > 0 {
 		go a.SyncPlans()
+		go a.SyncCombat() // la carpeta se reemplazó: volver a dejar Combat.lua
 	}
 	if lastErr != nil {
 		return "", lastErr
