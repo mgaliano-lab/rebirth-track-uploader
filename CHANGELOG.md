@@ -25,6 +25,16 @@ changelog: resume todo lo que hace la app hasta ahí.
 - Paquete `internal/combat`: parser propio del registro (formato moderno y viejo, nombres con apellido de WoW Forever, mascotas, escudos), puntaje por rol e historial en `combat.json`. `internal/app/combat.go` lo corre cada 20 s, aparte del ciclo de subida, y `addon.WriteCombat` deja `Combat.lua` en la carpeta del addon (lo lee el addon 0.34.0 o superior).
 - Panel: pestaña «Rendimiento» (`GET /api/combat`) y ajuste `combat` en `POST /api/settings`. Los atajos de las pestañas pasan a ser 1–6.
 
+## [0.6.5] - 2026-12-06
+
+### Para todos
+
+- Si Windows bloquea la actualización automática (pasa con **Control inteligente de aplicaciones** activado, porque el instalador todavía no está firmado), la app ya no muestra un error técnico: explica qué pasó y ofrece un botón **Instalar desde la Microsoft Store**, que no se bloquea y se actualiza sola. Y no vuelve a intentar sola esa misma versión.
+
+### Técnico
+
+- `blockedByPolicy`: reconoce `syscall.Errno` 4551 (WDAC / Smart App Control) y 1260 (AppLocker / SRP), o el texto del error, al lanzar el instalador. Se recuerda la versión bloqueada (`appBlocked`): la revisión automática no la reintenta y `AppUpdate.blocked` + `storeUrl` hacen que el panel muestre el botón de la Store en lugar de «Actualizar a vX» (también el atajo B). Pruebas en `internal/app/selfupdate_test.go`.
+
 ## [0.6.4] - 2026-12-06
 
 ### Para todos
