@@ -232,6 +232,7 @@
       <span class="grow res" id="appUpdInfo" role="status" aria-live="polite"></span>
       <button class="ghost" id="appCheck">Buscar actualización</button>
       <button id="appUpdNow" hidden>Actualizar</button>
+      <button id="appBlockedStore" hidden>Instalar desde la Microsoft Store</button>
     </div>
     <div class="row small" style="margin-top:10px" id="appUpdStore" hidden>
       <span class="grow" id="appStoreInfo" role="status" aria-live="polite">Instalada desde la Microsoft Store: se actualiza desde la Store.</span>
@@ -541,7 +542,8 @@ function renderApp(s) {
     setRes($('appUpdInfo'), text, u.checkedAt)
     busyBtn($('appCheck'), busy && !u.updating, 'Buscando…', 'Buscar actualización')
     $('appCheck').disabled = !!busy
-    $('appUpdNow').hidden = !(u.available || u.updating)
+    $('appUpdNow').hidden = !(u.available || u.updating) || !!u.blocked
+    $('appBlockedStore').hidden = !u.blocked
     busyBtn($('appUpdNow'), u.updating, 'Actualizando…', `Actualizar a v${u.latest}`)
     $('appUpdNow').disabled = !!busy
   }
@@ -549,7 +551,7 @@ function renderApp(s) {
   if (store && u.available) $('storeBannerText').textContent = `Salió la v${u.latest} (tenés la v${s.version}). La app de la Microsoft Store se actualiza desde la Store.`
   if (u.updating) { $('pill').textContent = 'Actualizando… se reconecta sola'; $('pill').className = 'pill warn' }
   busyTool($('tUpd'), busy, u.updating ? 'Actualizando la app… · B' : busy ? 'Buscando actualización de la app… · B'
-    : u.available ? (store ? `Abrir la Microsoft Store (v${u.latest}) · B` : `Actualizar la app a v${u.latest} · B`) : 'Buscar actualización de la app · B')
+    : u.available ? (store || u.blocked ? `Abrir la Microsoft Store (v${u.latest}) · B` : `Actualizar la app a v${u.latest} · B`) : 'Buscar actualización de la app · B')
   if (!u.updating) opDone('app', u.checking ? 'checking' : '', text)
 }
 const addonAct = (from) => last?.addon?.pending ? startOp('addon', 'installing', '/api/addon/install', from) : startOp('addon', 'checking', '/api/addon/check', from)
@@ -613,6 +615,7 @@ $('appCheck').onclick = () => startOp('app', 'checking', '/api/app/check', 'pane
 $('appUpdNow').onclick = () => startOp('app', 'checking', '/api/app/update', 'panel')
 $('appStoreCheck').onclick = () => startOp('app', 'checking', '/api/app/check', 'panel')
 $('appStoreOpen').onclick = act(() => call('/api/app/store', {}))
+$('appBlockedStore').onclick = act(() => call('/api/app/store', {}))
 $('storeBannerBtn').onclick = act(() => call('/api/app/store', {}))
 $('autostart').onchange = act(() => call('/api/settings', { autostart: $('autostart').checked }))
 $('root').onfocus = () => (rootEditing = true)
@@ -669,7 +672,7 @@ $('tPause').onclick = act(() => call('/api/pause', { paused: !last?.paused }))
 $('tAddon').onclick = () => addonAct('tool')
 $('tUpd').onclick = () => {
   const u = last?.appUpdate || {}
-  if (u.available && u.mode === 'store') act(() => call('/api/app/store', {}))()
+  if (u.available && (u.mode === 'store' || u.blocked)) act(() => call('/api/app/store', {}))()
   else startOp('app', 'checking', u.available ? '/api/app/update' : '/api/app/check', 'tool')
 }
 $('tSite').onclick = () => window.open(last?.siteUrl || 'https://rebirthknights.fun', '_blank', 'noopener')

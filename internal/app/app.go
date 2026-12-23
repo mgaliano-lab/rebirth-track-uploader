@@ -78,6 +78,7 @@ type App struct {
 	appChecking  bool
 	appCheckedAt *time.Time
 	appCheckErr  string
+	appBlocked   string          // versión cuyo instalador bloqueó Windows (Control inteligente de aplicaciones)
 	Quit         func()          // cierra la app (la pone main); se usa al actualizarse
 	imports      map[string]bool // archivos viejos elegidos para importar; se aplican al empezar el ciclo
 	scanCaches   map[string]scanCache
