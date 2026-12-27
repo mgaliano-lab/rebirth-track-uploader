@@ -238,7 +238,7 @@ func TestLua(t *testing.T) {
 	f := read(t, k.write(t))
 	f[0].Boss = `Ony"xia;\ ]]` + "\n"
 	s := string(Lua(f))
-	if !strings.Contains(s, `;1084;Ony xia   ]] ;Guarida de Onyxia;40;100;1;1"`) || !strings.Contains(s, `"Tarek Filonegro;d;1;1;100;100;100;100;100"`) {
+	if !strings.Contains(s, `;1084;Ony xia   ]] ;Guarida de Onyxia;40;100;1;1;2;`) || !strings.Contains(s, `"Tarek Filonegro;d;1;1;100;100;100;100;100"`) {
 		t.Fatal(s)
 	}
 	if strings.Count(s, "{") != strings.Count(s, "}") {
@@ -271,5 +271,22 @@ func TestNamesAndTimes(t *testing.T) {
 	}
 	if _, ok := stampMs("basura", 2026); ok {
 		t.Error("basura")
+	}
+}
+
+// Los tramos del gráfico: todo lo que pasó está en alguno, son a lo sumo 60 y el último puede ser más corto.
+func TestBins(t *testing.T) {
+	o := &open{Fight: Fight{ID: 1000}}
+	for i := range int64(125) {
+		o.tick(&o.dmg, 1000+i*1000, 300)
+	}
+	o.tick(&o.dmg, 0, 300)         // un golpe de antes del inicio cae en el primero
+	o.tick(&o.dmg, 1<<50, 1)       // una hora mal leída no cuenta
+	got := bins(o.dmg, 125_000, 3) // 41 tramos de 3 s y uno de 2 s
+	if len(got) != 42 || got[0] != 400 || got[1] != 300 || got[41] != 300 {
+		t.Fatalf("tramos: %v", got)
+	}
+	if e := bins(nil, 20_000, 1); len(e) != 20 || e[19] != 0 {
+		t.Fatalf("sin sanación: %v", e)
 	}
 }

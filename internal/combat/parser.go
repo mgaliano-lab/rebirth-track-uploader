@@ -148,6 +148,7 @@ func (p *Parser) event(l line) {
 		guid, flag, n := absorbed(f)
 		if isPlayer(guid) && inGroup(flag) {
 			o.unit(guid, "").Heal += n
+			o.tick(&o.hea, l.t, n)
 		}
 		return
 	case "SPELL_INTERRUPT":
@@ -203,6 +204,7 @@ func (p *Parser) event(l line) {
 		if isFoe(df) && !isPlayer(dst) && inGroup(sf) {
 			if g := p.owner(src); g != "" {
 				o.unit(g, "").Damage += n
+				o.tick(&o.dmg, l.t, n)
 			}
 		}
 	case "SPELL_HEAL", "SPELL_PERIODIC_HEAL":
@@ -214,6 +216,7 @@ func (p *Parser) event(l line) {
 			good, over := heal(f, s)
 			u := o.unit(g, "")
 			u.Heal += good
+			o.tick(&o.hea, l.t, good)
 			u.Over += over
 		}
 	}

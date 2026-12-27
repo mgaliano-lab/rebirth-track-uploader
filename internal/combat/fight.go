@@ -18,6 +18,10 @@ type Fight struct {
 	Kill     bool     `json:"kill"`
 	Rules    bool     `json:"rules"` // hay daño evitable conocido para este jefe
 	Players  []Player `json:"players"`
+	// Lo que hizo la banda entera cada Step segundos, por segundo. Las peleas de antes de la 0.7.1 no lo traen.
+	Step int     `json:"step,omitempty"`
+	Dps  []int64 `json:"dps,omitempty"`
+	Hps  []int64 `json:"hps,omitempty"`
 }
 
 // Player es lo que hizo un jugador en una pelea. Las partes del puntaje van de 0 a 100; -1 = no aplica.
@@ -62,9 +66,38 @@ const minScore = 60_000
 // maxGap: lo que cuenta como «ocupado» entre una acción y la siguiente.
 const maxGap = 3500
 
+// maxBins: columnas que entran en el gráfico del addon.
+const maxBins = 60
+
 type open struct {
 	Fight
-	units map[string]*unit
+	units    map[string]*unit
+	dmg, hea []int64 // de la banda, segundo a segundo
+}
+
+// tick suma n al segundo en el que pasó. Lo de antes del inicio cuenta en el primero.
+func (o *open) tick(l *[]int64, t, n int64) {
+	i := int(max(0, t-o.ID) / 1000)
+	if i > 4*3600 { // una hora mal leída no puede pedir memoria sin límite
+		return
+	}
+	for len(*l) <= i {
+		*l = append(*l, 0)
+	}
+	(*l)[i] += n
+}
+
+// bins junta los segundos en a lo sumo maxBins tramos y los pasa a «por segundo».
+func bins(l []int64, ms int64, step int) []int64 {
+	secs := int((ms + 999) / 1000)
+	out := make([]int64, (secs+step-1)/step)
+	for i, n := range l {
+		out[min(i/step, len(out)-1)] += n
+	}
+	for i := range out {
+		out[i] /= int64(min(step, secs-i*step)) // el último tramo puede ser más corto
+	}
+	return out
 }
 
 func (o *open) unit(guid, name string) *unit {
@@ -146,6 +179,8 @@ func (o *open) close(end int64, kill bool) *Fight {
 	slices.SortFunc(o.Players, func(a, b Player) int {
 		return cmp.Or(cmp.Compare(b.Damage+b.Heal, a.Damage+a.Heal), strings.Compare(a.Name, b.Name))
 	})
+	o.Step = int((o.Ms + maxBins*1000 - 1) / (maxBins * 1000))
+	o.Dps, o.Hps = bins(o.dmg, o.Ms, o.Step), bins(o.hea, o.Ms, o.Step)
 	return &o.Fight
 }
 
